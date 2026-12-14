@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head}"></head>
+  <body class="admin-body">
+    <div th:replace="~{fragments/layout :: mobileHeader}"></div>
+    <div th:replace="~{fragments/layout :: sidebar('persons')}"></div>
+    <main class="main-content">
+      <div class="page-heading">
+        <div>
+          <h1>People</h1>
+          <p>Manage registered people and their RFID cards.</p>
+        </div>
+        <a th:href="@{/persons/new}" class="button button-primary"
+          ><svg aria-hidden="true"><use href="/icons/sprite.svg#plus"></use></svg> Add person</a
+        >
+      </div>
+      <div th:replace="~{fragments/layout :: notice}"></div>
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <h2>
+              Registered people <span class="count-chip" th:text="${#lists.size(persons)}">0</span>
+            </h2>
+            <p>One active card per person</p>
+          </div>
+          <form method="get" th:action="@{/persons}" class="search-form">
+            <svg aria-hidden="true"><use href="/icons/sprite.svg#search"></use></svg
+            ><input
+              type="search"
+              name="search"
+              th:value="${search}"
+              placeholder="Search name or code"
+              aria-label="Search people"
+            /><button type="submit">Search</button>
+          </form>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Person</th>
+                <th>Code</th>
+                <th>Card UID</th>
+                <th>Added</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="person : ${persons}">
+                <td>
+                  <div class="person-cell">
+                    <span
+                      class="avatar"
+                      th:text="${#strings.substring(person.firstName,0,1)} + ${#strings.substring(person.lastName,0,1)}"
+                      >JD</span
+                    ><strong th:text="${person.fullName}">Person name</strong>
+                  </div>
+                </td>
+                <td th:text="${person.code}">P001</td>
+                <td><code class="uid-tag" th:text="${person.rfidUid}">UID</code></td>
+                <td th:text="${#temporals.format(person.createdAt.atZone(zone), 'MMM d, yyyy')}">
+                  Date
+                </td>
+                <td>
+                  <div class="table-actions">
+                    <a th:href="@{/persons/{id}(id=${person.id})}" class="action-link">View</a
+                    ><a th:href="@{/persons/{id}/edit(id=${person.id})}" class="action-link"
+                      >Edit</a
+                    >
+                  </div>
+                </td>
+              </tr>
+              <tr th:if="${#lists.isEmpty(persons)}">
+                <td colspan="5" class="empty-row">
+                  <span th:if="${#strings.isEmpty(search)}"
+                    >No people yet. Add your first person to begin.</span
+                  ><span th:unless="${#strings.isEmpty(search)}">No people match your search.</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head}"></head>
+  <body class="admin-body">
+    <div th:replace="~{fragments/layout :: mobileHeader}"></div>
+    <div th:replace="~{fragments/layout :: sidebar('persons')}"></div>
+    <main class="main-content narrow-content">
+      <a th:href="@{/persons}" class="back-link"
+        ><svg aria-hidden="true"><use href="/icons/sprite.svg#arrow-left"></use></svg> Back to
+        people</a
+      >
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow small">PEOPLE</div>
+          <h1 th:text="${formTitle}">Add person</h1>
+          <p>Enter the person's details and prepared card UID.</p>
+        </div>
+      </div>
+      <section class="panel form-panel">
+        <form
+          th:action="${formAction}"
+          th:object="${personForm}"
+          method="post"
+          class="form-stack"
+          novalidate
+        >
+          <div th:if="${#fields.hasGlobalErrors()}" class="form-alert" role="alert">
+            <span th:each="error : ${#fields.globalErrors()}" th:text="${error}">Error</span>
+          </div>
+          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+          <div class="form-row">
+            <div class="form-field">
+              <label for="firstName">First name <span>*</span></label
+              ><input
+                id="firstName"
+                th:field="*{firstName}"
+                maxlength="80"
+                autocomplete="given-name"
+                required
+                placeholder="Jane"
+              /><small
+                th:if="${#fields.hasErrors('firstName')}"
+                th:errors="*{firstName}"
+                class="field-error"
+              ></small>
+            </div>
+            <div class="form-field">
+              <label for="lastName">Last name <span>*</span></label
+              ><input
+                id="lastName"
+                th:field="*{lastName}"
+                maxlength="80"
+                autocomplete="family-name"
+                required
+                placeholder="Doe"
+              /><small
+                th:if="${#fields.hasErrors('lastName')}"
+                th:errors="*{lastName}"
+                class="field-error"
+              ></small>
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="code">Person code <span>*</span></label
+            ><input id="code" th:field="*{code}" maxlength="32" required placeholder="P001" /><small
+              >Use a unique code for each person.</small
+            ><small
+              th:if="${#fields.hasErrors('code')}"
+              th:errors="*{code}"
+              class="field-error"
+            ></small>
+          </div>
+          <div class="form-field">
+            <label for="rfidUid">RFID card UID <span>*</span></label
+            ><input
+              id="rfidUid"
+              th:field="*{rfidUid}"
+              maxlength="20"
+              required
+              placeholder="04A1B2C3"
+              spellcheck="false"
+              autocapitalize="characters"
+            /><small>Paste the UID read from your card. Hexadecimal only (4, 7 or 10 bytes).</small
+            ><small
+              th:if="${#fields.hasErrors('rfidUid')}"
+              th:errors="*{rfidUid}"
+              class="field-error"
+            ></small>
+          </div>
+          <div class="form-actions">
+            <a th:href="@{/persons}" class="button button-outline">Cancel</a
+            ><button type="submit" class="button button-primary">
+              <svg aria-hidden="true"><use href="/icons/sprite.svg#check"></use></svg> Save person
+            </button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>
