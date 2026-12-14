@@ -170,7 +170,7 @@ input:focus-visible {
   font-size: clamp(43px, 5vw, 66px);
   line-height: 1.12;
   letter-spacing: -0.045em;
-  margin: 20px 0 22px;
+  margin: 0 0 22px;
   color: #15252a;
   font-weight: 700;
 }
@@ -532,6 +532,7 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  margin-top: 24px;
 }
 .nav-link {
   border: 0;
