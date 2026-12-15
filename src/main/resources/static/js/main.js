@@ -15,9 +15,12 @@ document.querySelectorAll("form[data-confirm]").forEach((form) => {
 });
 const dashboard = document.querySelector("[data-dashboard-refresh]");
 if (dashboard) {
+    const stats = Array.from(dashboard.querySelectorAll("[data-stat]"));
+    let refreshing = false;
     const refreshCounts = async () => {
-        if (document.hidden)
+        if (document.hidden || refreshing)
             return;
+        refreshing = true;
         try {
             const response = await fetch("/dashboard/summary", {
                 headers: { Accept: "application/json" },
@@ -25,16 +28,22 @@ if (dashboard) {
             });
             if (!response.ok)
                 return;
-            const counts = await response.json();
-            for (const [name, value] of Object.entries(counts)) {
-                const element = dashboard.querySelector(`[data-stat="${name}"]`);
-                if (element)
-                    element.textContent = String(value);
+            const counts = (await response.json());
+            for (const element of stats) {
+                const name = element.dataset.stat;
+                if (name && typeof counts[name] === "number") {
+                    element.textContent = String(counts[name]);
+                }
             }
         }
         catch {
             // Keep the latest visible values when the server is unavailable.
         }
+        finally {
+            refreshing = false;
+        }
     };
-    window.setInterval(() => { void refreshCounts(); }, 5000);
+    window.setInterval(() => {
+        void refreshCounts();
+    }, 5000);
 }

@@ -80,7 +80,7 @@ public class PersonService {
             .orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Person not found"));
     presence.deleteByPersonId(id);
-    scans.deleteByPersonIdOrCardUid(id, person.getRfidUid());
+    scans.deletePersonHistory(id, person.getRfidUid());
     persons.delete(person);
     persons.flush();
   }

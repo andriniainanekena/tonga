@@ -13,8 +13,8 @@ public interface PresenceRepository extends JpaRepository<Presence, Long> {
 
   List<Presence> findByPersonIdOrderByPresenceDateDescPeriodAsc(long personId);
 
-  @Query("select distinct p.presenceDate from Presence p where p.presenceDate between :from and :to")
-  Set<LocalDate> findRecordedDates(@Param("from") LocalDate from, @Param("to") LocalDate to);
+  @Query("select distinct p.presenceDate from Presence p where p.presenceDate between :first and :last")
+  Set<LocalDate> findRecordedDates(@Param("first") LocalDate first, @Param("last") LocalDate last);
 
   List<Presence> findByPersonIdAndPresenceDate(long personId, LocalDate date);
 

@@ -28,7 +28,7 @@ class PersonServiceTest {
     PersonService service = service();
     service.delete(1L);
     verify(presence).deleteByPersonId(1L);
-    verify(scans).deleteByPersonIdOrCardUid(1L, "04A1B2C3");
+    verify(scans).deletePersonHistory(1L, "04A1B2C3");
     verify(persons).delete(person);
   }
 

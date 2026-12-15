@@ -13,6 +13,9 @@ public interface ScanEventRepository extends JpaRepository<ScanEvent, Long> {
   List<ScanEvent> findTop8ByOrderByReceivedAtDesc();
 
   @Modifying
-  @Query("delete from ScanEvent s where s.personId = :id or s.cardUid = :uid")
-  void deleteByPersonIdOrCardUid(@Param("id") long personId, @Param("uid") String uid);
+  @Query("""
+      delete from ScanEvent s
+      where s.personId = :id or (s.personId is null and s.cardUid = :uid)
+      """)
+  void deletePersonHistory(@Param("id") long personId, @Param("uid") String uid);
 }

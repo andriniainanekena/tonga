@@ -3,6 +3,7 @@ package com.tonga.satsia.presence;
 import com.tonga.satsia.person.PersonService;
 import com.tonga.satsia.rfid.ScanActivity;
 import com.tonga.satsia.rfid.ScanEventRepository;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -130,7 +131,7 @@ public class PresenceController {
     return ResponseEntity.ok()
         .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=presence-" + date + ".csv")
         .contentType(MediaType.parseMediaType("text/csv;charset=UTF-8"))
-        .body(("\uFEFF" + csv).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        .body(("\uFEFF" + csv).getBytes(StandardCharsets.UTF_8));
   }
 
   private List<CalendarDay> days(YearMonth visible, LocalDate selected) {
@@ -177,7 +178,9 @@ public class PresenceController {
   private String csvCell(String content) {
     String safe = content;
     String trimmed = content.stripLeading();
-    if (!trimmed.isEmpty() && "=+-@\t\r".indexOf(trimmed.charAt(0)) >= 0) {
+    boolean leadingControl = !content.isEmpty() && "\t\r\n".indexOf(content.charAt(0)) >= 0;
+    boolean formula = !trimmed.isEmpty() && "=+-@".indexOf(trimmed.charAt(0)) >= 0;
+    if (leadingControl || formula) {
       safe = "'" + safe;
     }
     return "\"" + safe.replace("\"", "\"\"") + "\"";
