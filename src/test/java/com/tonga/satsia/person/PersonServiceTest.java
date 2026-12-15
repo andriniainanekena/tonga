@@ -1,5 +1,6 @@
 package com.tonga.satsia.person;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -43,6 +44,25 @@ class PersonServiceTest {
     form.setLastName("Lane");
     form.setRfidUid("04a1b2c3");
     assertThatThrownBy(() -> service().create(form)).isInstanceOf(DuplicatePersonException.class);
+  }
+
+  @Test
+  void updateLocksPersonAndKeepsNormalization() {
+    Person person = new Person("P001", "Jane", "Doe", "04A1B2C3", Instant.EPOCH);
+    org.springframework.test.util.ReflectionTestUtils.setField(person, "id", 1L);
+    when(persons.findByIdForUpdate(1L)).thenReturn(Optional.of(person));
+    PersonForm form = new PersonForm();
+    form.setCode(" p002 ");
+    form.setFirstName(" Alex ");
+    form.setLastName(" Lane ");
+    form.setRfidUid("04a1b2c3");
+
+    service().update(1L, form);
+
+    verify(persons).findByIdForUpdate(1L);
+    assertThat(person.getCode()).isEqualTo("P002");
+    assertThat(person.getFullName()).isEqualTo("Alex Lane");
+    assertThat(person.getRfidUid()).isEqualTo("04A1B2C3");
   }
 
   private PersonService service() {

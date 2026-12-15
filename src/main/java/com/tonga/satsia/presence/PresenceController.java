@@ -73,7 +73,7 @@ public class PresenceController {
     LocalDate date = now.toLocalDate();
     Period period = now.toLocalTime().isBefore(Period.AFTERNOON.getStart())
         ? Period.MORNING : Period.AFTERNOON;
-    List<PresenceRow> allRows = presence.dayRows(date);
+    List<PresenceRow> allRows = presence.dayRows(date, now.toInstant());
     List<PresenceRow> rows = allRows.stream().filter(row -> row.getPeriod() == period).toList();
     return new DashboardData(date, period, rows, summary(rows, allRows));
   }

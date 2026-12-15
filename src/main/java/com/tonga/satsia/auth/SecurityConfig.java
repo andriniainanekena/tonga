@@ -34,6 +34,9 @@ public class SecurityConfig {
       PasswordEncoder encoder,
       @Value("${tonga.admin.username}") String username,
       @Value("${tonga.admin.password}") String password) {
+    if (password.isBlank()) {
+      throw new IllegalArgumentException("Admin password must not be blank");
+    }
     return new InMemoryUserDetailsManager(
         User.withUsername(username).password(encoder.encode(password)).roles("ADMIN").build());
   }

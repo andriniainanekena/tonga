@@ -5,6 +5,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.tonga.satsia.person.Person;
+import com.tonga.satsia.person.PersonRepository;
 import com.tonga.satsia.rfid.ScanAction;
 import com.tonga.satsia.rfid.ScanEvent;
 import com.tonga.satsia.rfid.ScanEventRepository;
@@ -30,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 class TongaApplicationIT {
   @Autowired MockMvc mvc;
   @Autowired ScanEventRepository events;
+  @Autowired PersonRepository persons;
 
   @Test
   void contextLoads() {}
@@ -56,9 +59,10 @@ class TongaApplicationIT {
   void deletingPersonHistoryPreservesOtherPersonEventsForSameCard() {
     String device = "test-" + UUID.randomUUID();
     String uid = UUID.randomUUID().toString().replace("-", "").substring(0, 20);
-    // Scan events deliberately keep historical person IDs independently of the persons table.
-    long owner = Long.MAX_VALUE;
-    long previousOwner = Long.MAX_VALUE - 1;
+    String formerUid = UUID.randomUUID().toString().replace("-", "").substring(0, 20);
+    long owner = persons.save(new Person(uid, "Current", "Owner", uid, Instant.EPOCH)).getId();
+    long previousOwner = persons.save(
+        new Person(formerUid, "Former", "Owner", formerUid, Instant.EPOCH)).getId();
     events.save(new ScanEvent("owner", device, uid, owner, Instant.EPOCH,
         ScanAction.CHECK_IN, "ACCEPTED"));
     events.save(new ScanEvent("previous", device, uid, previousOwner, Instant.EPOCH,

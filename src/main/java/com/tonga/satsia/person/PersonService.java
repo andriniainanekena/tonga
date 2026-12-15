@@ -32,11 +32,14 @@ public class PersonService {
   @Transactional(readOnly = true)
   public List<Person> list(String search) {
     String query = search == null ? "" : search.strip().toLowerCase(Locale.ROOT);
-    return persons.findAllByOrderByLastNameAscFirstNameAsc().stream()
+    List<Person> all = persons.findAllByOrderByLastNameAscFirstNameAsc();
+    if (query.isEmpty()) {
+      return List.copyOf(all);
+    }
+    return all.stream()
         .filter(
             person ->
-                query.isEmpty()
-                    || person.getFullName().toLowerCase(Locale.ROOT).contains(query)
+                person.getFullName().toLowerCase(Locale.ROOT).contains(query)
                     || person.getCode().toLowerCase(Locale.ROOT).contains(query))
         .toList();
   }
@@ -65,7 +68,7 @@ public class PersonService {
 
   @Transactional
   public void update(long id, PersonForm form) {
-    Person person = find(id);
+    Person person = findForUpdate(id);
     String code = normalizeCode(form.getCode());
     String uid = CardUid.normalize(form.getRfidUid().strip());
     ensureUnique(code, uid, id);
@@ -74,15 +77,16 @@ public class PersonService {
 
   @Transactional
   public void delete(long id) {
-    Person person =
-        persons
-            .findByIdForUpdate(id)
-            .orElseThrow(
-                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Person not found"));
+    Person person = findForUpdate(id);
     presence.deleteByPersonId(id);
     scans.deletePersonHistory(id, person.getRfidUid());
     persons.delete(person);
     persons.flush();
+  }
+
+  private Person findForUpdate(long id) {
+    return persons.findByIdForUpdate(id)
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Person not found"));
   }
 
   private void ensureUnique(String code, String uid, Long currentId) {

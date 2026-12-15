@@ -11,9 +11,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class PresenceService {
@@ -29,7 +29,11 @@ public class PresenceService {
 
   @Transactional(readOnly = true)
   public List<PresenceRow> dayRows(LocalDate date) {
-    Instant now = clock.instant();
+    return dayRows(date, clock.instant());
+  }
+
+  @Transactional(readOnly = true)
+  public List<PresenceRow> dayRows(LocalDate date, Instant now) {
     Map<PersonPeriod, Presence> records = new HashMap<>();
     for (Presence entry : presence.findByPresenceDate(date)) {
       records.put(new PersonPeriod(entry.getPerson().getId(), entry.getPeriod()), entry);
