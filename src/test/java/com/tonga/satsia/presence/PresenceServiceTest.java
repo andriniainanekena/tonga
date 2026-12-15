@@ -1,0 +1,64 @@
+package com.tonga.satsia.presence;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
+
+import com.tonga.satsia.person.Person;
+import com.tonga.satsia.person.PersonRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+
+@ExtendWith(MockitoExtension.class)
+class PresenceServiceTest {
+  @Mock PresenceRepository repository;
+  @Mock PersonRepository persons;
+
+  private final ZoneId zone = ZoneId.of("Indian/Antananarivo");
+  private final LocalDate date = LocalDate.of(2026, 11, 16);
+
+  @Test
+  void absentOnlyAfterPeriodEnds() {
+    Person person = storedPerson();
+    when(persons.findAllByOrderByLastNameAscFirstNameAsc()).thenReturn(List.of(person));
+
+    PresenceService before =
+        new PresenceService(
+            repository, persons, Clock.fixed(Instant.parse("2026-11-16T08:30:00Z"), zone));
+    List<PresenceRow> early = before.dayRows(date);
+    assertThat(early.get(0).getStatus()).isEqualTo("Not checked in");
+    assertThat(early.get(1).getStatus()).isEqualTo("Upcoming");
+
+    PresenceService after =
+        new PresenceService(
+            repository, persons, Clock.fixed(Instant.parse("2026-11-16T14:00:00Z"), zone));
+    List<PresenceRow> late = after.dayRows(date);
+    assertThat(late.get(0).getStatus()).isEqualTo("Absent");
+    assertThat(late.get(1).getStatus()).isEqualTo("Absent");
+  }
+
+  @Test
+  void weekendHasNoAbsences() {
+    Person person = storedPerson();
+    when(persons.findAllByOrderByLastNameAscFirstNameAsc()).thenReturn(List.of(person));
+    Clock clock = Clock.fixed(Instant.parse("2026-11-23T08:00:00Z"), zone);
+    List<PresenceRow> rows =
+        new PresenceService(repository, persons, clock).dayRows(LocalDate.of(2026, 11, 21));
+    assertThat(rows).extracting(PresenceRow::getStatus).containsOnly("Weekend");
+  }
+
+  private Person storedPerson() {
+    Person person =
+        new Person("P001", "Jane", "Doe", "04A1B2C3", Instant.parse("2026-11-15T09:00:00Z"));
+    // These tests represent people already saved by JPA.
+    ReflectionTestUtils.setField(person, "id", 1L);
+    return person;
+  }
+}
