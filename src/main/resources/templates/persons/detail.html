@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head}"></head>
+  <body class="admin-body">
+    <div th:replace="~{fragments/layout :: mobileHeader}"></div>
+    <div th:replace="~{fragments/layout :: sidebar('persons')}"></div>
+    <main class="main-content">
+      <a th:href="@{/persons}" class="back-link"
+        ><svg aria-hidden="true"><use href="/icons/sprite.svg#arrow-left"></use></svg> Back to
+        people</a
+      >
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow small">PROFILE</div>
+          <h1 th:text="${person.fullName}">Name</h1>
+          <p>Person details and recorded presence.</p>
+        </div>
+        <a th:href="@{/persons/{id}/edit(id=${person.id})}" class="button button-outline"
+          ><svg aria-hidden="true"><use href="/icons/sprite.svg#pencil"></use></svg> Edit person</a
+        >
+      </div>
+      <div th:replace="~{fragments/layout :: notice}"></div>
+      <section class="profile-panel panel">
+        <div class="profile-badge">
+          <span
+            class="avatar avatar-large"
+            th:text="${#strings.substring(person.firstName,0,1)} + ${#strings.substring(person.lastName,0,1)}"
+            >JD</span
+          >
+          <div>
+            <h2 th:text="${person.fullName}">Person</h2>
+            <p th:text="${person.code}">P001</p>
+          </div>
+        </div>
+        <div class="profile-meta">
+          <div>
+            <span>Card UID</span><code class="uid-tag" th:text="${person.rfidUid}">UID</code>
+          </div>
+          <div>
+            <span>Created</span
+            ><strong th:text="${#temporals.format(person.createdAt.atZone(zone), 'MMMM d, yyyy')}"
+              >Date</strong
+            >
+          </div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Presence history</h2>
+            <p>Recorded check-ins and check-outs</p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Period</th>
+                <th>Entry</th>
+                <th>Exit</th>
+                <th>Duration</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="row : ${history}">
+                <td th:text="${row.date}">2026-11-12</td>
+                <td th:text="${row.period.label}">Morning</td>
+                <td th:text="${row.checkInTime}">—</td>
+                <td th:text="${row.checkOutTime}">—</td>
+                <td th:text="${row.duration}">—</td>
+                <td>
+                  <span
+                    class="status-badge"
+                    th:classappend="' status-' + ${row.statusClass}"
+                    th:text="${row.status}"
+                    >Present</span
+                  >
+                </td>
+              </tr>
+              <tr th:if="${#lists.isEmpty(history)}">
+                <td colspan="6" class="empty-row">No presence records yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="danger-panel">
+        <div>
+          <h2>Delete this person</h2>
+          <p>
+            This will remove the person and all related presence and scan history. This cannot be
+            undone.
+          </p>
+        </div>
+        <form
+          th:action="@{/persons/{id}/delete(id=${person.id})}"
+          method="post"
+          data-confirm="Delete this person and all their history? This cannot be undone."
+        >
+          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" /><button
+            class="button button-danger"
+            type="submit"
+          >
+            <svg aria-hidden="true"><use href="/icons/sprite.svg#trash"></use></svg> Delete person
+          </button>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>
