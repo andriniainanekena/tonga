@@ -68,7 +68,7 @@ public class ScanService {
     if (person.isEmpty()) {
       events.save(
           new ScanEvent(
-              request.eventId(), deviceId, uid, null, now, ScanAction.DENIED, "UNKNOWN_CARD"));
+              request.eventId(), deviceId, uid, null, now, ScanAction.DENIED, ScanResult.UNKNOWN_CARD));
       return denied("Card not recognized");
     }
 
@@ -81,7 +81,7 @@ public class ScanService {
             person.get().getId(),
             now,
             result.action(),
-            result.accessGranted() ? "ACCEPTED" : "DENIED"));
+            ScanResult.ACCEPTED));
     return result;
   }
 

@@ -36,3 +36,13 @@ CREATE TABLE scan_events (
 CREATE INDEX scan_person_idx ON scan_events(person_id);
 CREATE INDEX scan_card_idx ON scan_events(card_uid);
 CREATE INDEX scan_received_idx ON scan_events(received_at DESC);
+
+ALTER TABLE presence
+  ADD CONSTRAINT presence_checkout_status_consistent
+  CHECK ((check_out IS NULL) = (status IS NULL));
+
+ALTER TABLE scan_events
+  ADD CONSTRAINT scan_event_action_valid
+  CHECK (action IN ('CHECK_IN', 'CHECK_OUT', 'NO_PRESENCE_CHANGE', 'DENIED', 'DUPLICATE_EVENT')),
+  ADD CONSTRAINT scan_event_result_valid
+  CHECK (result IN ('ACCEPTED', 'DENIED', 'UNKNOWN_CARD'));

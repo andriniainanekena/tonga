@@ -55,7 +55,7 @@ public class PresenceController {
                     new ScanActivity(
                         scan.getAction().name().replace('_', ' '),
                         scan.getCardUid(),
-                        scan.getResult(),
+                        scan.getResult().name(),
                         timeFormat.format(scan.getReceivedAt())))
             .toList());
     model.addAttribute("todayRows", data.rows());
@@ -84,7 +84,7 @@ public class PresenceController {
   @GetMapping("/presence")
   public String calendar(
       @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth month,
-      @RequestParam(required = false) LocalDate date,
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
       @RequestParam(defaultValue = "ALL") String period,
       Model model) {
     LocalDate selected = date == null ? presence.today() : date;
@@ -112,7 +112,8 @@ public class PresenceController {
   }
 
   @GetMapping(value = "/presence/export", produces = "text/csv")
-  public ResponseEntity<byte[]> export(@RequestParam LocalDate date) {
+  public ResponseEntity<byte[]> export(
+      @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
     StringBuilder csv = new StringBuilder("Date,Code,Name,Period,Entry,Exit,Duration,Status\r\n");
     for (PresenceRow row : presence.dayRows(date)) {
       csv.append(
@@ -155,7 +156,7 @@ public class PresenceController {
   }
 
   private Map<String, Long> summary(List<PresenceRow> rows, List<PresenceRow> allRows) {
-    long checkedIn = allRows.stream().filter(PresenceRow::isCheckedIn).count();
+    long checkedIn = count(allRows, AttendanceState.CHECKED_IN);
     return Map.of(
         "checkedIn",
         checkedIn,

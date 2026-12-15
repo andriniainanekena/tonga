@@ -33,4 +33,22 @@ class PresenceControllerTest {
         .contains("\"'=1+1\",\"Jane D\"\"oe\"")
         .endsWith("\"Absent\"\r\n");
   }
+  @Test
+  void missingExitIsNotCountedAsCheckedIn() {
+    Instant now = Instant.parse("2026-11-16T14:00:00Z");
+    LocalDate date = LocalDate.of(2026, 11, 16);
+    Person person = new Person("P001", "Jane", "Doe", "04A1B2C3", Instant.EPOCH);
+    PresenceRow missing = new PresenceRow(person, date, Period.MORNING,
+        now.minusSeconds(21600), null, AttendanceState.MISSING_EXIT, ZoneOffset.UTC);
+    PresenceRow checkedIn = new PresenceRow(person, date, Period.AFTERNOON,
+        now.minusSeconds(1800), null, AttendanceState.CHECKED_IN, ZoneOffset.UTC);
+    PresenceService presence = mock(PresenceService.class);
+    when(presence.dayRows(date, now)).thenReturn(List.of(missing, checkedIn));
+    PresenceController controller = new PresenceController(presence, mock(PersonService.class),
+        mock(ScanEventRepository.class), Clock.fixed(now, ZoneOffset.UTC));
+
+    assertThat(controller.dashboardSummary())
+        .containsEntry("checkedIn", 1L)
+        .containsEntry("missing", 1L);
+  }
 }

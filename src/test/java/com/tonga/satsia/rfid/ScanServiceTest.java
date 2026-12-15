@@ -75,7 +75,7 @@ class ScanServiceTest {
                     1L,
                     Instant.EPOCH,
                     ScanAction.CHECK_IN,
-                    "ACCEPTED")));
+                    ScanResult.ACCEPTED)));
     ScanResponse response = service(Instant.parse("2026-11-16T05:00:00Z")).process(request());
     assertThat(response.action()).isEqualTo(ScanAction.DUPLICATE_EVENT);
     assertThat(response.openGate()).isFalse();

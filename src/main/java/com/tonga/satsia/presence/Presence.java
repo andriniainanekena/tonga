@@ -91,7 +91,7 @@ public class Presence {
   }
 
   public void finish(Instant exit, PresenceStatus finalStatus) {
-    if (!isOpen() || exit.isBefore(checkIn)) {
+    if (!isOpen() || exit == null || finalStatus == null || exit.isBefore(checkIn)) {
       throw new IllegalStateException("This presence record cannot be closed");
     }
     this.checkOut = exit;

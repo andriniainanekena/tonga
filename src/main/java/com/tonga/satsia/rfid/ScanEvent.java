@@ -36,8 +36,9 @@ public class ScanEvent {
   @Column(nullable = false, length = 32)
   private ScanAction action;
 
+  @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 24)
-  private String result;
+  private ScanResult result;
 
   protected ScanEvent() {}
 
@@ -48,7 +49,7 @@ public class ScanEvent {
       Long personId,
       Instant receivedAt,
       ScanAction action,
-      String result) {
+      ScanResult result) {
     this.eventId = eventId;
     this.deviceId = deviceId;
     this.cardUid = uid;
@@ -86,7 +87,7 @@ public class ScanEvent {
     return action;
   }
 
-  public String getResult() {
+  public ScanResult getResult() {
     return result;
   }
 }

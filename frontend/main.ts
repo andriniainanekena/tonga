@@ -18,6 +18,7 @@ document.querySelectorAll<HTMLFormElement>("form[data-confirm]").forEach((form) 
 const dashboard = document.querySelector<HTMLElement>("[data-dashboard-refresh]");
 if (dashboard) {
   const stats = Array.from(dashboard.querySelectorAll<HTMLElement>("[data-stat]"));
+  const missingNote = dashboard.querySelector<HTMLElement>("[data-missing-note]");
   let refreshing = false;
   const refreshCounts = async (): Promise<void> => {
     if (document.hidden || refreshing) return;
@@ -29,6 +30,9 @@ if (dashboard) {
       });
       if (!response.ok) return;
       const counts: Record<string, number> = (await response.json()) as Record<string, number>;
+      if (missingNote && typeof counts.missing === "number") {
+        missingNote.hidden = counts.missing === 0;
+      }
       for (const element of stats) {
         const name = element.dataset.stat;
         if (name && typeof counts[name] === "number") {

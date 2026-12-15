@@ -4,7 +4,7 @@
   <body class="admin-body">
     <div th:replace="~{fragments/layout :: mobileHeader}"></div>
     <div th:replace="~{fragments/layout :: sidebar('dashboard')}"></div>
-    <main class="main-content">
+    <main class="main-content" data-dashboard-refresh>
       <div class="page-heading">
         <div>
           <h1>Dashboard</h1>
@@ -18,7 +18,7 @@
         >
       </div>
       <div th:replace="~{fragments/layout :: notice}"></div>
-      <div class="stats-grid" data-dashboard-refresh>
+      <div class="stats-grid">
         <div class="stat-card">
           <div class="stat-top">
             <span>People</span
@@ -128,7 +128,7 @@
                 ><svg aria-hidden="true"><use href="/icons/sprite.svg#scan"></use></svg
               ></span>
               <div>
-                <strong th:text="${scan.result == 'DENIED' ? 'Access denied' : scan.action}"
+                <strong th:text="${scan.result != 'ACCEPTED' ? 'Access denied' : scan.action}"
                   >Check in</strong
                 ><small th:text="${scan.cardUid}">UID</small>
               </div>
@@ -142,9 +142,9 @@
           </div>
         </section>
       </div>
-      <div class="dashboard-footnote" th:if="${summary.missing > 0}">
+      <div class="dashboard-footnote" th:hidden="${summary.missing == 0}" data-missing-note>
         <svg aria-hidden="true"><use href="/icons/sprite.svg#info"></use></svg
-        ><span class="missing-count" th:text="${summary.missing} + ' missing exits'"></span>
+        ><span class="missing-count"><span data-stat="missing" th:text="${summary.missing}">0</span> missing exits</span>
       </div>
     </main>
   </body>
