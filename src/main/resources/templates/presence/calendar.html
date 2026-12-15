@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head}"></head>
+  <body class="admin-body">
+    <div th:replace="~{fragments/layout :: mobileHeader}"></div>
+    <div th:replace="~{fragments/layout :: sidebar('presence')}"></div>
+    <main class="main-content">
+      <div class="page-heading">
+        <div>
+          <h1>Presence</h1>
+          <p>Browse check-ins and check-outs by day.</p>
+        </div>
+        <a th:href="@{/presence/export(date=${selected})}" class="button button-outline"
+          ><svg aria-hidden="true"><use href="/icons/sprite.svg#download"></use></svg> Export CSV</a
+        >
+      </div>
+      <div class="calendar-grid">
+        <section class="panel calendar-panel">
+          <div class="calendar-toolbar">
+            <h2 th:text="${monthTitle}">November 2026</h2>
+            <div class="month-nav">
+              <a
+                th:href="@{/presence(month=${previousMonth},date=${previousMonth.atDay(1)})}"
+                aria-label="Previous month"
+                ><svg aria-hidden="true"><use href="/icons/sprite.svg#chevron-left"></use></svg
+              ></a>
+              <a
+                th:href="@{/presence(month=${nextMonth},date=${nextMonth.atDay(1)})}"
+                aria-label="Next month"
+                ><svg aria-hidden="true"><use href="/icons/sprite.svg#chevron-right"></use></svg
+              ></a>
+            </div>
+          </div>
+          <div class="calendar-weekdays">
+            <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span
+            ><span>Sat</span><span>Sun</span>
+          </div>
+          <div class="calendar-days">
+            <a
+              th:each="day : ${calendarDays}"
+              th:href="@{/presence(date=${day.date})}"
+              class="calendar-day"
+              th:classappend="${(day.selected ? ' selected' : '') + (day.today ? ' today' : '') + (!day.currentMonth ? ' outside' : '')}"
+              th:attr="aria-label=${day.date}"
+              ><span th:text="${day.date.dayOfMonth}">1</span><i th:if="${day.recorded}"></i
+            ></a>
+          </div>
+          <div class="calendar-hint">
+            <span><i class="dot-recorded"></i> Days with scans</span
+            ><span>Select a date to view details</span>
+          </div>
+        </section>
+        <section class="panel day-panel">
+          <div class="panel-heading">
+            <div>
+              <span class="eyebrow small">SELECTED DAY</span>
+              <h2 th:text="${#temporals.format(selected, 'EEEE, MMMM d')}">
+                Thursday, November 12
+              </h2>
+              <p th:text="${selected}">2026-11-12</p>
+            </div>
+          </div>
+          <div class="day-stat-list">
+            <div><span>Present</span><strong th:text="${summary.present}">0</strong></div>
+            <div><span>Late</span><strong th:text="${summary.late}">0</strong></div>
+            <div><span>Early exit</span><strong th:text="${summary.early}">0</strong></div>
+            <div><span>Absent</span><strong th:text="${summary.absent}">0</strong></div>
+          </div>
+        </section>
+      </div>
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Presence details</h2>
+            <p th:text="${selected}">Date</p>
+          </div>
+          <div class="period-tabs">
+            <a
+              th:href="@{/presence(month=${month},date=${selected},period='ALL')}"
+              th:classappend="${selectedPeriod == 'ALL'} ? ' selected' : ''"
+              >All</a
+            >
+            <a
+              th:href="@{/presence(month=${month},date=${selected},period='MORNING')}"
+              th:classappend="${selectedPeriod == 'MORNING'} ? ' selected' : ''"
+              >Morning</a
+            >
+            <a
+              th:href="@{/presence(month=${month},date=${selected},period='AFTERNOON')}"
+              th:classappend="${selectedPeriod == 'AFTERNOON'} ? ' selected' : ''"
+              >Afternoon</a
+            >
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Person</th>
+                <th>Period</th>
+                <th>Entry</th>
+                <th>Exit</th>
+                <th>Duration</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="row : ${rows}">
+                <td>
+                  <a
+                    class="person-link"
+                    th:href="@{/persons/{id}(id=${row.person.id})}"
+                    th:text="${row.person.fullName}"
+                    >Name</a
+                  ><span class="table-subtext" th:text="${row.person.code}">P001</span>
+                </td>
+                <td th:text="${row.period.label}">Morning</td>
+                <td th:text="${row.checkInTime}">—</td>
+                <td th:text="${row.checkOutTime}">—</td>
+                <td th:text="${row.duration}">—</td>
+                <td>
+                  <span
+                    class="status-badge"
+                    th:classappend="' status-' + ${row.statusClass}"
+                    th:text="${row.status}"
+                    >Absent</span
+                  >
+                </td>
+              </tr>
+              <tr th:if="${#lists.isEmpty(rows)}">
+                <td colspan="6" class="empty-row">No presence to show for this day.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

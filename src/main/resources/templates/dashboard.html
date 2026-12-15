@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{fragments/layout :: head}"></head>
+  <body class="admin-body">
+    <div th:replace="~{fragments/layout :: mobileHeader}"></div>
+    <div th:replace="~{fragments/layout :: sidebar('dashboard')}"></div>
+    <main class="main-content">
+      <div class="page-heading">
+        <div>
+          <h1>Dashboard</h1>
+          <p th:text="|${#temporals.format(date, 'EEEE, MMMM d, yyyy')} · ${period.label}|">
+            Today
+          </p>
+        </div>
+        <a class="button button-outline" th:href="@{/presence}"
+          ><svg aria-hidden="true"><use href="/icons/sprite.svg#calendar"></use></svg> View
+          calendar</a
+        >
+      </div>
+      <div th:replace="~{fragments/layout :: notice}"></div>
+      <div class="stats-grid" data-dashboard-refresh>
+        <div class="stat-card">
+          <div class="stat-top">
+            <span>People</span
+            ><svg aria-hidden="true"><use href="/icons/sprite.svg#users"></use></svg>
+          </div>
+          <strong th:text="${totalPeople}">0</strong><small>Registered profiles</small>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">
+            <span>Checked in</span
+            ><svg aria-hidden="true"><use href="/icons/sprite.svg#door-open"></use></svg>
+          </div>
+          <strong data-stat="checkedIn" th:text="${summary.checkedIn}">0</strong
+          ><small>Still inside</small>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">
+            <span>Present</span
+            ><svg aria-hidden="true"><use href="/icons/sprite.svg#check"></use></svg>
+          </div>
+          <strong data-stat="present" th:text="${summary.present}">0</strong
+          ><small>Completed on time</small>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">
+            <span>Late</span
+            ><svg aria-hidden="true"><use href="/icons/sprite.svg#clock"></use></svg>
+          </div>
+          <strong data-stat="late" th:text="${summary.late}">0</strong
+          ><small>Completed after start</small>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">
+            <span>Early exits</span
+            ><svg aria-hidden="true"><use href="/icons/sprite.svg#arrow-right"></use></svg>
+          </div>
+          <strong data-stat="early" th:text="${summary.early}">0</strong
+          ><small>Under four hours</small>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">
+            <span>Absent</span
+            ><svg aria-hidden="true"><use href="/icons/sprite.svg#user-x"></use></svg>
+          </div>
+          <strong data-stat="absent" th:text="${summary.absent}">0</strong
+          ><small>After period end</small>
+        </div>
+      </div>
+      <div class="two-column">
+        <section class="panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Today's presence</h2>
+              <p>Current period</p>
+            </div>
+            <a th:href="@{/presence}" class="subtle-link"
+              >View all
+              <svg aria-hidden="true"><use href="/icons/sprite.svg#arrow-right"></use></svg
+            ></a>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Person</th>
+                  <th>Entry</th>
+                  <th>Exit</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr th:each="row : ${todayRows}">
+                  <td>
+                    <strong th:text="${row.person.fullName}">Name</strong
+                    ><span class="table-subtext" th:text="${row.person.code}">P001</span>
+                  </td>
+                  <td th:text="${row.checkInTime}">—</td>
+                  <td th:text="${row.checkOutTime}">—</td>
+                  <td>
+                    <span
+                      class="status-badge"
+                      th:classappend="' status-' + ${row.statusClass}"
+                      th:text="${row.status}"
+                      >Present</span
+                    >
+                  </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(todayRows)}">
+                  <td colspan="4" class="empty-row">Add a person to start tracking presence.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Recent scans</h2>
+              <p>Latest RFID requests</p>
+            </div>
+          </div>
+          <div class="scan-feed">
+            <div class="feed-item" th:each="scan : ${recentScans}">
+              <span
+                class="feed-icon"
+                th:classappend="${scan.result == 'ACCEPTED'} ? ' feed-ok' : ' feed-denied'"
+                ><svg aria-hidden="true"><use href="/icons/sprite.svg#scan"></use></svg
+              ></span>
+              <div>
+                <strong th:text="${scan.result == 'DENIED' ? 'Access denied' : scan.action}"
+                  >Check in</strong
+                ><small th:text="${scan.cardUid}">UID</small>
+              </div>
+              <time th:text="${scan.time}">08:00</time>
+            </div>
+            <div class="empty-state" th:if="${#lists.isEmpty(recentScans)}">
+              <svg aria-hidden="true"><use href="/icons/sprite.svg#scan"></use></svg>
+              <p>No scans yet</p>
+              <small>Activity appears here after a card is scanned.</small>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="dashboard-footnote" th:if="${summary.missing > 0}">
+        <svg aria-hidden="true"><use href="/icons/sprite.svg#info"></use></svg
+        ><span class="missing-count" th:text="${summary.missing} + ' missing exits'"></span>
+      </div>
+    </main>
+  </body>
+</html>
