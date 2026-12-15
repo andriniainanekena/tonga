@@ -1,0 +1,14 @@
+#pragma once
+
+#define WIFI_NAME "YOUR_WIFI_NAME"
+#define WIFI_PASSWORD "YOUR_WIFI_PASSWORD"
+#define API_URL "http://192.168.1.10:8080/api/rfid/scan"
+#define DEVICE_ID "reader-01"
+#define DEVICE_KEY "USE_A_LONG_RANDOM_KEY_FROM_YOUR_ENVIRONMENT"
+
+#define RFID_SS_PIN D2
+#define RFID_RST_PIN D0
+#define SERVO_SIGNAL_PIN D1
+#define GATE_CLOSED_ANGLE 0
+#define GATE_OPEN_ANGLE 90
+#define GATE_OPEN_MS 3000
