@@ -14,6 +14,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
 
 @Configuration
 public class SecurityConfig {
@@ -86,13 +87,17 @@ public class SecurityConfig {
         .logout(logout -> logout.logoutUrl("/logout").logoutSuccessUrl("/login?logout"))
         .headers(
             headers ->
-                headers.contentSecurityPolicy(
-                    policy ->
-                        policy.policyDirectives(
-                            "default-src 'self'; script-src 'self'; style-src 'self'; img-src"
-                                + " 'self' data:; font-src 'self'; connect-src 'self'; object-src"
-                                + " 'none'; base-uri 'self'; frame-ancestors 'none'; form-action"
-                                + " 'self'")))
+                headers.addHeaderWriter(new StaticHeadersWriter("Referrer-Policy", "no-referrer"))
+                    .addHeaderWriter(
+                        new StaticHeadersWriter(
+                            "Permissions-Policy", "camera=(), microphone=(), geolocation=()"))
+                    .contentSecurityPolicy(
+                        policy ->
+                            policy.policyDirectives(
+                                "default-src 'self'; script-src 'self'; style-src 'self'; img-src"
+                                    + " 'self' data:; font-src 'self'; connect-src 'self'; object-src"
+                                    + " 'none'; base-uri 'self'; frame-ancestors 'none'; form-action"
+                                    + " 'self'")))
         .build();
   }
 }

@@ -3,6 +3,7 @@ package com.tonga.satsia;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -82,6 +83,15 @@ class TongaApplicationIT {
   @Test
   void dashboardRequiresLogin() throws Exception {
     mvc.perform(get("/dashboard")).andExpect(status().is3xxRedirection());
+  }
+
+  @Test
+  void loginPageSendsBrowserSecurityHeaders() throws Exception {
+    mvc.perform(get("/login"))
+        .andExpect(status().isOk())
+        .andExpect(header().string("Referrer-Policy", "no-referrer"))
+        .andExpect(header().string("Permissions-Policy",
+            "camera=(), microphone=(), geolocation=()"));
   }
 
   @Test
