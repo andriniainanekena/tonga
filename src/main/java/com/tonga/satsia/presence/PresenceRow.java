@@ -15,8 +15,7 @@ public class PresenceRow {
   private final Period period;
   private final Instant checkIn;
   private final Instant checkOut;
-  private final String status;
-  private final String statusClass;
+  private final AttendanceState state;
   private final ZoneId zone;
 
   public PresenceRow(
@@ -25,16 +24,14 @@ public class PresenceRow {
       Period period,
       Instant checkIn,
       Instant checkOut,
-      String status,
-      String statusClass,
+      AttendanceState state,
       ZoneId zone) {
     this.person = person;
     this.date = date;
     this.period = period;
     this.checkIn = checkIn;
     this.checkOut = checkOut;
-    this.status = status;
-    this.statusClass = statusClass;
+    this.state = state;
     this.zone = zone;
   }
 
@@ -50,12 +47,16 @@ public class PresenceRow {
     return period;
   }
 
+  public AttendanceState getState() {
+    return state;
+  }
+
   public String getStatus() {
-    return status;
+    return state.getLabel();
   }
 
   public String getStatusClass() {
-    return statusClass;
+    return state.getCssClass();
   }
 
   public String getCheckInTime() {

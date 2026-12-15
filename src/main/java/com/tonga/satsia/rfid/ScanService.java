@@ -13,7 +13,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.Locale;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -48,7 +48,7 @@ public class ScanService {
     if (!deviceId.equals(request.deviceId())) {
       return denied("Unknown device");
     }
-    String uid = request.cardUid().toUpperCase(Locale.ROOT);
+    String uid = CardUid.normalize(request.cardUid());
 
     // Serialize retries, including rejected scans whose card has no person row to lock.
     entityManager
@@ -89,11 +89,13 @@ public class ScanService {
     LocalDate date = LocalDate.ofInstant(now, clock.getZone());
     LocalTime time = LocalTime.ofInstant(now, clock.getZone());
 
+    List<Presence> entries = presence.findByPersonIdAndPresenceDate(person.getId(), date);
+    // Preserve morning-before-afternoon precedence even if both rows are open.
     for (Period period : Period.values()) {
-      Optional<Presence> existing =
-          presence.findByPersonIdAndPresenceDateAndPeriod(person.getId(), date, period);
-      if (existing.isPresent() && existing.get().isOpen()) {
-        return close(existing.get(), period, now);
+      for (Presence entry : entries) {
+        if (entry.getPeriod() == period && entry.isOpen()) {
+          return close(entry, period, now);
+        }
       }
     }
 
@@ -101,9 +103,7 @@ public class ScanService {
     if (period.isEmpty()) {
       return unchanged("Access granted. No presence change.");
     }
-    if (presence
-        .findByPersonIdAndPresenceDateAndPeriod(person.getId(), date, period.get())
-        .isPresent()) {
+    if (entries.stream().anyMatch(entry -> entry.getPeriod() == period.get())) {
       return unchanged("Presence already completed for this period");
     }
     presence.save(new Presence(person, date, period.get(), now));

@@ -39,9 +39,7 @@ public class PersonController {
   @GetMapping("/new")
   public String newForm(Model model) {
     model.addAttribute("personForm", new PersonForm());
-    model.addAttribute("formAction", "/persons");
-    model.addAttribute("formTitle", "Add person");
-    return "persons/form";
+    return personForm(model, "/persons", "Add person");
   }
 
   @PostMapping
@@ -51,13 +49,13 @@ public class PersonController {
       Model model,
       RedirectAttributes redirect) {
     if (errors.hasErrors()) {
-      return formWithError(model, "/persons", "Add person");
+      return personForm(model, "/persons", "Add person");
     }
     try {
       persons.create(form);
     } catch (DuplicatePersonException | DataIntegrityViolationException exception) {
-      errors.reject("duplicate", "Code or card UID is already in use");
-      return formWithError(model, "/persons", "Add person");
+      errors.reject("duplicate", DuplicatePersonException.MESSAGE);
+      return personForm(model, "/persons", "Add person");
     }
     redirect.addFlashAttribute("notice", "Person added successfully.");
     return "redirect:/persons";
@@ -74,9 +72,7 @@ public class PersonController {
   @GetMapping("/{id}/edit")
   public String editForm(@PathVariable long id, Model model) {
     model.addAttribute("personForm", PersonForm.from(persons.find(id)));
-    model.addAttribute("formTitle", "Edit person");
-    model.addAttribute("formAction", "/persons/" + id + "/edit");
-    return "persons/form";
+    return personForm(model, editAction(id), "Edit person");
   }
 
   @PostMapping("/{id}/edit")
@@ -87,13 +83,13 @@ public class PersonController {
       Model model,
       RedirectAttributes redirect) {
     if (errors.hasErrors()) {
-      return formWithError(model, "/persons/" + id + "/edit", "Edit person");
+      return personForm(model, editAction(id), "Edit person");
     }
     try {
       persons.update(id, form);
     } catch (DuplicatePersonException | DataIntegrityViolationException exception) {
-      errors.reject("duplicate", "Code or card UID is already in use");
-      return formWithError(model, "/persons/" + id + "/edit", "Edit person");
+      errors.reject("duplicate", DuplicatePersonException.MESSAGE);
+      return personForm(model, editAction(id), "Edit person");
     }
     redirect.addFlashAttribute("notice", "Person updated successfully.");
     return "redirect:/persons/" + id;
@@ -106,7 +102,11 @@ public class PersonController {
     return "redirect:/persons";
   }
 
-  private String formWithError(Model model, String action, String title) {
+  private String editAction(long id) {
+    return "/persons/" + id + "/edit";
+  }
+
+  private String personForm(Model model, String action, String title) {
     model.addAttribute("formAction", action);
     model.addAttribute("formTitle", title);
     return "persons/form";

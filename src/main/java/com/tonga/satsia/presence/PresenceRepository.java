@@ -2,7 +2,7 @@ package com.tonga.satsia.presence;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
+import java.util.Set;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -13,10 +13,10 @@ public interface PresenceRepository extends JpaRepository<Presence, Long> {
 
   List<Presence> findByPersonIdOrderByPresenceDateDescPeriodAsc(long personId);
 
-  List<Presence> findByPresenceDateBetweenOrderByPresenceDateAsc(LocalDate from, LocalDate to);
+  @Query("select distinct p.presenceDate from Presence p where p.presenceDate between :from and :to")
+  Set<LocalDate> findRecordedDates(@Param("from") LocalDate from, @Param("to") LocalDate to);
 
-  Optional<Presence> findByPersonIdAndPresenceDateAndPeriod(
-      long personId, LocalDate date, Period period);
+  List<Presence> findByPersonIdAndPresenceDate(long personId, LocalDate date);
 
   @Modifying
   @Query("delete from Presence a where a.person.id = :personId")

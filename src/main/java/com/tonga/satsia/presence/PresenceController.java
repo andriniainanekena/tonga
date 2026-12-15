@@ -6,6 +6,7 @@ import com.tonga.satsia.rfid.ScanEventRepository;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,14 +40,11 @@ public class PresenceController {
 
   @GetMapping("/dashboard")
   public String dashboard(Model model) {
-    LocalDate date = presence.today();
-    List<PresenceRow> allRows = presence.dayRows(date);
-    List<PresenceRow> rows =
-        allRows.stream().filter(row -> row.getPeriod() == presence.selectedPeriod()).toList();
-    model.addAttribute("date", date);
-    model.addAttribute("period", presence.selectedPeriod());
-    model.addAttribute("totalPeople", persons.list("").size());
-    model.addAttribute("summary", summary(rows, allRows));
+    DashboardData data = dashboardData();
+    model.addAttribute("date", data.date());
+    model.addAttribute("period", data.period());
+    model.addAttribute("totalPeople", persons.count());
+    model.addAttribute("summary", data.summary());
     DateTimeFormatter timeFormat = DateTimeFormatter.ofPattern("HH:mm").withZone(clock.getZone());
     model.addAttribute(
         "recentScans",
@@ -59,18 +57,28 @@ public class PresenceController {
                         scan.getResult(),
                         timeFormat.format(scan.getReceivedAt())))
             .toList());
-    model.addAttribute("todayRows", rows);
+    model.addAttribute("todayRows", data.rows());
     return "dashboard";
   }
 
   @GetMapping("/dashboard/summary")
   @ResponseBody
   public Map<String, Long> dashboardSummary() {
-    List<PresenceRow> allRows = presence.dayRows(presence.today());
-    List<PresenceRow> selected =
-        allRows.stream().filter(row -> row.getPeriod() == presence.selectedPeriod()).toList();
-    return summary(selected, allRows);
+    return dashboardData().summary();
   }
+
+  private DashboardData dashboardData() {
+    ZonedDateTime now = ZonedDateTime.now(clock);
+    LocalDate date = now.toLocalDate();
+    Period period = now.toLocalTime().isBefore(Period.AFTERNOON.getStart())
+        ? Period.MORNING : Period.AFTERNOON;
+    List<PresenceRow> allRows = presence.dayRows(date);
+    List<PresenceRow> rows = allRows.stream().filter(row -> row.getPeriod() == period).toList();
+    return new DashboardData(date, period, rows, summary(rows, allRows));
+  }
+
+  private record DashboardData(
+      LocalDate date, Period period, List<PresenceRow> rows, Map<String, Long> summary) {}
 
   @GetMapping("/presence")
   public String calendar(
@@ -83,12 +91,12 @@ public class PresenceController {
     if (!visible.equals(YearMonth.from(selected))) {
       selected = visible.atDay(1);
     }
-    Period selectedPeriod = "AFTERNOON".equals(period) ? Period.AFTERNOON : Period.MORNING;
-    boolean both = !period.equals("MORNING") && !period.equals("AFTERNOON");
     List<PresenceRow> rows = presence.dayRows(selected);
-    if (!both) {
-      rows = rows.stream().filter(row -> row.getPeriod() == selectedPeriod).toList();
-    }
+    rows = switch (period) {
+      case "MORNING" -> rows.stream().filter(row -> row.getPeriod() == Period.MORNING).toList();
+      case "AFTERNOON" -> rows.stream().filter(row -> row.getPeriod() == Period.AFTERNOON).toList();
+      default -> rows;
+    };
     model.addAttribute("calendarDays", days(visible, selected));
     model.addAttribute("month", visible);
     model.addAttribute(
@@ -131,13 +139,14 @@ public class PresenceController {
     LocalDate last = visible.atEndOfMonth();
     LocalDate end = last.plusDays(7 - last.getDayOfWeek().getValue());
     Set<LocalDate> recorded = presence.recordedDates(first, last);
+    LocalDate today = presence.today();
     List<CalendarDay> days = new ArrayList<>();
     for (LocalDate cursor = start; !cursor.isAfter(end); cursor = cursor.plusDays(1)) {
       days.add(
           new CalendarDay(
               cursor,
               YearMonth.from(cursor).equals(visible),
-              cursor.equals(presence.today()),
+              cursor.equals(today),
               cursor.equals(selected),
               recorded.contains(cursor)));
     }
@@ -150,19 +159,19 @@ public class PresenceController {
         "checkedIn",
         checkedIn,
         "present",
-        count(rows, "Present"),
+        count(rows, AttendanceState.PRESENT),
         "late",
-        count(rows, "Late"),
+        count(rows, AttendanceState.LATE),
         "early",
-        count(rows, "Early exit"),
+        count(rows, AttendanceState.EARLY_EXIT),
         "absent",
-        count(rows, "Absent"),
+        count(rows, AttendanceState.ABSENT),
         "missing",
-        count(allRows, "Missing exit"));
+        count(allRows, AttendanceState.MISSING_EXIT));
   }
 
-  private long count(List<PresenceRow> rows, String status) {
-    return rows.stream().filter(row -> status.equals(row.getStatus())).count();
+  private long count(List<PresenceRow> rows, AttendanceState state) {
+    return rows.stream().filter(row -> row.getState() == state).count();
   }
 
   private String csvCell(String content) {

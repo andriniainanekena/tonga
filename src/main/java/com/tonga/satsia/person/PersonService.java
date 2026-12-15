@@ -1,6 +1,7 @@
 package com.tonga.satsia.person;
 
 import com.tonga.satsia.presence.PresenceRepository;
+import com.tonga.satsia.rfid.CardUid;
 import com.tonga.satsia.rfid.ScanEventRepository;
 import java.time.Clock;
 import java.util.List;
@@ -41,6 +42,11 @@ public class PersonService {
   }
 
   @Transactional(readOnly = true)
+  public long count() {
+    return persons.count();
+  }
+
+  @Transactional(readOnly = true)
   public Person find(long id) {
     return persons
         .findById(id)
@@ -50,7 +56,7 @@ public class PersonService {
   @Transactional
   public void create(PersonForm form) {
     String code = normalizeCode(form.getCode());
-    String uid = normalizeUid(form.getRfidUid());
+    String uid = CardUid.normalize(form.getRfidUid().strip());
     ensureUnique(code, uid, null);
     persons.save(
         new Person(
@@ -61,7 +67,7 @@ public class PersonService {
   public void update(long id, PersonForm form) {
     Person person = find(id);
     String code = normalizeCode(form.getCode());
-    String uid = normalizeUid(form.getRfidUid());
+    String uid = CardUid.normalize(form.getRfidUid().strip());
     ensureUnique(code, uid, id);
     person.update(code, form.getFirstName().strip(), form.getLastName().strip(), uid);
   }
@@ -87,15 +93,11 @@ public class PersonService {
                 .filter(person -> !person.getId().equals(currentId))
                 .isPresent();
     if (duplicate) {
-      throw new DuplicatePersonException("Code or card UID is already in use");
+      throw new DuplicatePersonException();
     }
   }
 
   private String normalizeCode(String code) {
     return code.strip().toUpperCase(Locale.ROOT);
-  }
-
-  private String normalizeUid(String uid) {
-    return uid.strip().toUpperCase(Locale.ROOT);
   }
 }

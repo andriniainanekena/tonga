@@ -1,5 +1,6 @@
 package com.tonga.satsia.person;
 
+import com.tonga.satsia.rfid.CardUid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -19,7 +20,7 @@ public class PersonForm {
 
   @NotBlank(message = "Card UID is required")
   @Pattern(
-      regexp = "(?i)([0-9a-f]{8}|[0-9a-f]{14}|[0-9a-f]{20})",
+      regexp = CardUid.PATTERN,
       message = "Enter a 4, 7 or 10 byte UID in hexadecimal")
   private String rfidUid = "";
 

@@ -5,13 +5,13 @@ import com.tonga.satsia.person.PersonRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,9 +29,10 @@ public class PresenceService {
 
   @Transactional(readOnly = true)
   public List<PresenceRow> dayRows(LocalDate date) {
-    Map<String, Presence> records = new HashMap<>();
+    Instant now = clock.instant();
+    Map<PersonPeriod, Presence> records = new HashMap<>();
     for (Presence entry : presence.findByPresenceDate(date)) {
-      records.put(key(entry.getPerson().getId(), entry.getPeriod()), entry);
+      records.put(new PersonPeriod(entry.getPerson().getId(), entry.getPeriod()), entry);
     }
     List<PresenceRow> rows = new ArrayList<>();
     for (Person person : persons.findAllByOrderByLastNameAscFirstNameAsc()) {
@@ -39,7 +40,8 @@ public class PresenceService {
         continue;
       }
       for (Period period : Period.values()) {
-        rows.add(toRow(person, date, period, records.get(key(person.getId(), period))));
+        rows.add(
+            toRow(person, date, period, records.get(new PersonPeriod(person.getId(), period)), now));
       }
     }
     return rows;
@@ -47,38 +49,33 @@ public class PresenceService {
 
   @Transactional(readOnly = true)
   public List<PresenceRow> personHistory(long personId) {
-    Person person = persons.findById(personId).orElseThrow();
+    Instant now = clock.instant();
+    Person person = persons.findById(personId)
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Person not found"));
     return presence.findByPersonIdOrderByPresenceDateDescPeriodAsc(personId).stream()
-        .map(entry -> toRow(person, entry.getPresenceDate(), entry.getPeriod(), entry))
+        .map(entry -> toRow(person, entry.getPresenceDate(), entry.getPeriod(), entry, now))
         .toList();
   }
 
   @Transactional(readOnly = true)
   public Set<LocalDate> recordedDates(LocalDate first, LocalDate last) {
-    return presence.findByPresenceDateBetweenOrderByPresenceDateAsc(first, last).stream()
-        .map(Presence::getPresenceDate)
-        .collect(Collectors.toSet());
+    return presence.findRecordedDates(first, last);
   }
 
   public LocalDate today() {
     return LocalDate.now(clock);
   }
 
-  public Period selectedPeriod() {
-    LocalTime now = LocalTime.now(clock);
-    return now.isBefore(Period.AFTERNOON.getStart()) ? Period.MORNING : Period.AFTERNOON;
-  }
-
-  public PresenceRow toRow(Person person, LocalDate date, Period period, Presence entry) {
-    Instant now = clock.instant();
+  private PresenceRow toRow(
+      Person person, LocalDate date, Period period, Presence entry, Instant now) {
     if (!PresencePolicy.isWorkday(date)) {
-      return row(person, date, period, entry, "Weekend", "neutral");
+      return row(person, date, period, entry, AttendanceState.WEEKEND);
     }
     if (entry != null && !entry.isOpen()) {
       return switch (entry.getStatus()) {
-        case PRESENT -> row(person, date, period, entry, "Present", "success");
-        case LATE -> row(person, date, period, entry, "Late", "warning");
-        case EARLY_EXIT -> row(person, date, period, entry, "Early exit", "danger");
+        case PRESENT -> row(person, date, period, entry, AttendanceState.PRESENT);
+        case LATE -> row(person, date, period, entry, AttendanceState.LATE);
+        case EARLY_EXIT -> row(person, date, period, entry, AttendanceState.EARLY_EXIT);
       };
     }
     Instant periodEnd = date.atTime(period.getEnd()).atZone(clock.getZone()).toInstant();
@@ -89,32 +86,28 @@ public class PresenceService {
           date,
           period,
           entry,
-          !now.isBefore(periodEnd) ? "Missing exit" : "Checked in",
-          "info");
+          !now.isBefore(periodEnd) ? AttendanceState.MISSING_EXIT : AttendanceState.CHECKED_IN);
     }
     if (now.isBefore(periodStart)) {
-      return row(person, date, period, null, "Upcoming", "neutral");
+      return row(person, date, period, null, AttendanceState.UPCOMING);
     }
     if (now.isBefore(periodEnd)) {
-      return row(person, date, period, null, "Not checked in", "neutral");
+      return row(person, date, period, null, AttendanceState.NOT_CHECKED_IN);
     }
-    return row(person, date, period, null, "Absent", "danger");
+    return row(person, date, period, null, AttendanceState.ABSENT);
   }
 
   private PresenceRow row(
-      Person person, LocalDate date, Period period, Presence entry, String status, String badge) {
+      Person person, LocalDate date, Period period, Presence entry, AttendanceState state) {
     return new PresenceRow(
         person,
         date,
         period,
         entry == null ? null : entry.getCheckIn(),
         entry == null ? null : entry.getCheckOut(),
-        status,
-        badge,
+        state,
         clock.getZone());
   }
 
-  private String key(long id, Period period) {
-    return id + ":" + period.name();
-  }
+  private record PersonPeriod(long personId, Period period) {}
 }

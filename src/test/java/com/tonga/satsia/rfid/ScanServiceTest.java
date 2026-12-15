@@ -17,6 +17,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -95,8 +96,8 @@ class ScanServiceTest {
     Instant entryTime = Instant.parse("2026-11-16T05:15:00Z");
     Presence open = new Presence(person, monday, Period.MORNING, entryTime);
     when(persons.findByUidForUpdate("04A1B2C3")).thenReturn(Optional.of(person));
-    when(presence.findByPersonIdAndPresenceDateAndPeriod(person.getId(), monday, Period.MORNING))
-        .thenReturn(Optional.of(open));
+    when(presence.findByPersonIdAndPresenceDate(person.getId(), monday))
+        .thenReturn(List.of(open));
     ScanResponse response = service(Instant.parse("2026-11-16T09:15:00Z")).process(request());
     assertThat(response.action()).isEqualTo(ScanAction.CHECK_OUT);
     assertThat(open.getStatus()).isEqualTo(PresenceStatus.LATE);
