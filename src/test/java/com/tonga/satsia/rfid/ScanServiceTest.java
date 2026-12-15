@@ -2,6 +2,7 @@ package com.tonga.satsia.rfid;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -102,4 +103,49 @@ class ScanServiceTest {
     assertThat(response.action()).isEqualTo(ScanAction.CHECK_OUT);
     assertThat(open.getStatus()).isEqualTo(PresenceStatus.LATE);
   }
+
+  @Test
+  void afternoonScanStillClosesOpenMorning() {
+    Presence open = new Presence(person, monday, Period.MORNING,
+        Instant.parse("2026-11-16T05:30:00Z"));
+    when(persons.findByUidForUpdate("04A1B2C3")).thenReturn(Optional.of(person));
+    when(presence.findByPersonIdAndPresenceDate(person.getId(), monday))
+        .thenReturn(List.of(open));
+
+    ScanResponse response = service(Instant.parse("2026-11-16T10:05:00Z")).process(request());
+
+    assertThat(response.action()).isEqualTo(ScanAction.CHECK_OUT);
+    assertThat(open.getStatus()).isEqualTo(PresenceStatus.LATE);
+    verify(presence, never()).save(any(Presence.class));
+  }
+
+  @Test
+  void completedMorningCannotBeOpenedAgain() {
+    Presence completed = new Presence(person, monday, Period.MORNING,
+        Instant.parse("2026-11-16T05:00:00Z"));
+    completed.finish(Instant.parse("2026-11-16T06:00:00Z"), PresenceStatus.EARLY_EXIT);
+    when(persons.findByUidForUpdate("04A1B2C3")).thenReturn(Optional.of(person));
+    when(presence.findByPersonIdAndPresenceDate(person.getId(), monday))
+        .thenReturn(List.of(completed));
+
+    ScanResponse response = service(Instant.parse("2026-11-16T06:30:00Z")).process(request());
+
+    assertThat(response.action()).isEqualTo(ScanAction.NO_PRESENCE_CHANGE);
+    verify(presence, never()).save(any(Presence.class));
+  }
+
+  @Test
+  void quickRescanDoesNotClosePresence() {
+    Presence open = new Presence(person, monday, Period.MORNING,
+        Instant.parse("2026-11-16T05:00:00Z"));
+    when(persons.findByUidForUpdate("04A1B2C3")).thenReturn(Optional.of(person));
+    when(presence.findByPersonIdAndPresenceDate(person.getId(), monday))
+        .thenReturn(List.of(open));
+
+    ScanResponse response = service(Instant.parse("2026-11-16T05:00:04Z")).process(request());
+
+    assertThat(response.action()).isEqualTo(ScanAction.NO_PRESENCE_CHANGE);
+    assertThat(open.isOpen()).isTrue();
+  }
+
 }

@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -52,6 +53,31 @@ class PresenceServiceTest {
     List<PresenceRow> rows =
         new PresenceService(repository, persons, clock).dayRows(LocalDate.of(2026, 11, 21));
     assertThat(rows).extracting(PresenceRow::getStatus).containsOnly("Weekend");
+  }
+
+  @Test
+  void openMorningRetainsMissingExitLabelAndCheckedInFlag() {
+    Person person = storedPerson();
+    Presence open = new Presence(person, date, Period.MORNING,
+        Instant.parse("2026-11-16T05:30:00Z"));
+    when(persons.findAllByOrderByLastNameAscFirstNameAsc()).thenReturn(List.of(person));
+    when(repository.findByPresenceDate(date)).thenReturn(List.of(open));
+    Clock clock = Clock.fixed(Instant.parse("2026-11-16T10:00:00Z"), zone);
+
+    PresenceRow row = new PresenceService(repository, persons, clock).dayRows(date).getFirst();
+
+    assertThat(row.getState()).isEqualTo(AttendanceState.MISSING_EXIT);
+    assertThat(row.getStatus()).isEqualTo("Missing exit");
+    assertThat(row.getStatusClass()).isEqualTo("info");
+    assertThat(row.isCheckedIn()).isTrue();
+  }
+
+  @Test
+  void recordedDatesUsesDateProjection() {
+    LocalDate last = date.plusDays(6);
+    when(repository.findRecordedDates(date, last)).thenReturn(Set.of(date));
+    assertThat(new PresenceService(repository, persons, Clock.system(zone))
+        .recordedDates(date, last)).containsExactly(date);
   }
 
   private Person storedPerson() {
